@@ -1,0 +1,15 @@
+.DS_Store
+node_modules/
+.clickup-helper.json
+.crossby/
+PR-SUMMARY.md
+
+# Local agent configuration and session artifacts.
+.agents/
+.claude/
+.codex/
+.cursor/
+.github/hooks/
+.github/skills
+.wade/
+PLAN.md

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Setup DALE"
+  short_description: "Install, configure, and connect Calendar"
+  default_prompt: "Use $setup-dale to install and fully configure DALE, including optional Google Calendar."

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "command": "node \"${CURSOR_PLUGIN_ROOT}/hooks/guard-primary-writes.js\" \"--host=cursor\"",
+        "matcher": "Write",
+        "timeout": 5
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "node \"${CURSOR_PLUGIN_ROOT}/hooks/deny-destructive.js\" \"--host=cursor\"",
+        "timeout": 5,
+        "failClosed": true
+      }
+    ],
+    "afterFileEdit": [
+      {
+        "command": "node \"${CURSOR_PLUGIN_ROOT}/hooks/track-edit.js\" \"--tool=cursor\"",
+        "timeout": 5
+      }
+    ],
+    "afterShellExecution": [
+      {
+        "command": "node \"${CURSOR_PLUGIN_ROOT}/hooks/track-lifecycle.js\" \"--host=cursor\" \"--tool=cursor\"",
+        "timeout": 5
+      }
+    ],
+    "afterMCPExecution": [
+      {
+        "command": "node \"${CURSOR_PLUGIN_ROOT}/hooks/track-lifecycle.js\" \"--host=cursor\" \"--tool=cursor\"",
+        "timeout": 5
+      }
+    ],
+    "stop": [
+      {
+        "command": "node \"${CURSOR_PLUGIN_ROOT}/hooks/check-progress.js\" \"--host=cursor\" \"--tool=cursor\"",
+        "timeout": 5,
+        "loop_limit": 3
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "command": "node \"${CURSOR_PLUGIN_ROOT}/hooks/detect-pause-command.js\" \"--host=cursor\" \"--tool=cursor\"",
+        "timeout": 5
+      }
+    ]
+  }
+}

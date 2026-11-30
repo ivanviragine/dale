@@ -1,0 +1,5 @@
+interface:
+  display_name: "DALE Standup"
+  short_description: "Copy-ready standup from real work"
+policy:
+  allow_implicit_invocation: false

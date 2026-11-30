@@ -1,0 +1,89 @@
+{
+  "summary": {
+    "windowMode": "calendar",
+    "reportingTimeZone": "America/Sao_Paulo",
+    "today": "2026-08-06",
+    "yesterday": "2026-08-05",
+    "startOfYesterday": 1785898800000,
+    "startOfToday": 1785985200000,
+    "activityDirectory": "/tmp/activity"
+  },
+  "records": [
+    {
+      "repo": "/workspace/acme [platform]",
+      "branch": "feat/gh-11-fix_(docs)",
+      "activityByDate": [
+        { "date": "2026-08-05", "fileCount": 2, "tools": ["codex"], "firstTs": 1785931200000, "lastTs": 1785934800000 },
+        { "date": "2026-08-06", "fileCount": 1, "tools": ["codex"], "firstTs": 1786017600000, "lastTs": 1786017600000 }
+      ],
+      "taskRef": { "provider": "github", "key": "acme/platform#11" },
+      "task": {
+        "ref": { "provider": "github", "key": "acme/platform#11" },
+        "title": "A very long [release] title with *markup*, <mentions>, and an unusual repository name that stays intact",
+        "status": "open",
+        "labels": ["blocked"],
+        "capabilities": { "workflowStatus": false }
+      },
+      "taskTransport": { "ok": true },
+      "contextOk": true,
+      "prHint": {
+        "number": 27,
+        "title": "Ship <release> *now*",
+        "url": "https://example.test/acme/platform/pull/27",
+        "state": "OPEN",
+        "isDraft": false,
+        "ciStatus": "failing"
+      }
+    },
+    {
+      "repo": "/workspace/second_repo",
+      "branch": "feat/shared-task",
+      "activityByDate": [
+        { "date": "2026-08-06", "fileCount": 3, "tools": ["claude-code"], "firstTs": 1786021200000, "lastTs": 1786024800000 }
+      ],
+      "taskRef": { "provider": "github", "key": "acme/platform#11" },
+      "task": {
+        "ref": { "provider": "github", "key": "acme/platform#11" },
+        "title": "A very long [release] title with *markup*, <mentions>, and an unusual repository name that stays intact",
+        "status": "open",
+        "labels": ["blocked"],
+        "capabilities": { "workflowStatus": false }
+      },
+      "taskTransport": { "ok": true },
+      "contextOk": true
+    },
+    {
+      "repo": "/workspace/repo | odd",
+      "branch": "spike/no-task",
+      "activityByDate": [
+        { "date": "2026-08-05", "fileCount": 4, "tools": ["cursor"], "firstTs": 1785942000000, "lastTs": 1785945600000 }
+      ],
+      "taskRef": null,
+      "task": null,
+      "taskTransport": null,
+      "contextOk": true
+    },
+    {
+      "repo": "/workspace/provider-down",
+      "branch": "feat/cu-ABC-9-partial",
+      "activityByDate": [
+        { "date": "2026-08-06", "fileCount": 1, "tools": ["codex"], "firstTs": 1786032000000, "lastTs": 1786032000000 }
+      ],
+      "taskRef": { "provider": "clickup", "key": "ABC-9" },
+      "task": null,
+      "taskTransport": {
+        "ok": false,
+        "error": { "code": "TRANSPORT_TIMEOUT", "message": "cup timed out after 10000ms", "transport": "cup" }
+      },
+      "contextOk": true,
+      "prHintError": { "code": "TRANSPORT_TIMEOUT", "message": "gh timed out after 10000ms", "transport": "gh" }
+    }
+  ],
+  "plans": [
+    {
+      "text": "Finish the rollout checklist after CI is green",
+      "taskRef": { "provider": "github", "key": "acme/platform#11" }
+    },
+    { "text": "Pair with support on the production report" }
+  ]
+}

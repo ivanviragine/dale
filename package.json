@@ -1,0 +1,69 @@
+{
+  "name": "@ivanviragine/dale",
+  "version": "0.10.1",
+  "description": "Automatic work tracking and evidence-based standups for Codex, Claude Code, and Cursor.",
+  "license": "MIT",
+  "bin": {
+    "dale": "bin/dale.mjs"
+  },
+  "files": [
+    "bin/",
+    "scripts/",
+    "hooks/",
+    "skills/",
+    "docs/",
+    "references/",
+    "ui/",
+    ".codex-plugin/",
+    ".claude-plugin/",
+    ".cursor-plugin/",
+    ".dale.example.json",
+    "SKILL.md",
+    "install.sh"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ivanviragine/dale.git"
+  },
+  "homepage": "https://github.com/ivanviragine/dale#readme",
+  "bugs": {
+    "url": "https://github.com/ivanviragine/dale/issues"
+  },
+  "author": {
+    "name": "Ivan Viragine",
+    "email": "ivanviragine@users.noreply.github.com",
+    "url": "https://github.com/ivanviragine"
+  },
+  "keywords": [
+    "cli",
+    "developer-tools",
+    "task-management",
+    "engineering-workflow",
+    "codex",
+    "claude-code",
+    "cursor"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "activity": "node scripts/activity.mjs",
+    "calendar": "node scripts/calendar.mjs",
+    "calendar-context": "node scripts/calendar-context.mjs",
+    "day-plan": "node scripts/day-plan.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "setup-config": "node scripts/setup-config.mjs",
+    "setup-install": "node scripts/setup-install.mjs",
+    "setup-sandbox": "node scripts/setup-sandbox.mjs",
+    "standup": "node scripts/standup.mjs",
+    "today": "node scripts/today.mjs",
+    "ui": "node scripts/ui.mjs",
+    "work-status": "node scripts/work-status.mjs",
+    "week-plan": "node scripts/week-plan.mjs",
+    "test": "node --test",
+    "check": "node --test && node scripts/check-syntax.mjs"
+  }
+}

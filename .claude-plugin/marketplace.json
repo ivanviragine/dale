@@ -1,0 +1,23 @@
+{
+  "name": "ivanviragine-dale",
+  "owner": {
+    "name": "Ivan Viragine",
+    "email": "ivanviragine@users.noreply.github.com"
+  },
+  "description": "Ivan Viragine's local development plugins.",
+  "plugins": [
+    {
+      "name": "dale",
+      "source": ".",
+      "description": "Link development activity to task intent across ClickUp, GitHub Issues, or TODO.md.",
+      "category": "productivity",
+      "tags": [
+        "clickup",
+        "github-issues",
+        "todo-md",
+        "task-management",
+        "workflow"
+      ]
+    }
+  ]
+}

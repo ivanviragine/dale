@@ -1,0 +1,21 @@
+{
+  "name": "dale",
+  "version": "0.10.1",
+  "description": "Development Activity Linkage Engine for approval-gated task and coding-work alignment.",
+  "author": {
+    "name": "Ivan Viragine",
+    "email": "ivanviragine@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/ivanviragine/dale",
+  "repository": "https://github.com/ivanviragine/dale",
+  "keywords": [
+    "clickup",
+    "github-issues",
+    "todo-md",
+    "task-management",
+    "engineering-workflow",
+    "hooks"
+  ],
+  "skills": "./skills/",
+  "hooks": "./hooks/claude.json"
+}

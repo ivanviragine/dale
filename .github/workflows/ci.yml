@@ -1,0 +1,63 @@
+# Pushes to master and every pull request run the same gate a release
+# depends on. `npm run check` = the full node:test suite plus the syntax sweep
+# over every hook/script; the tests are hermetic (fixture repos + fake
+# `gh`/`cup` binaries on PATH), so no secrets or network access are needed
+# here. macOS retains coverage weekly, on release tags, and on manual runs;
+# this plugin's hooks live on dev Macs and have had platform-only failures.
+name: CI
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 8 * * 1'
+
+# The suite only reads the checkout; never hand the job a writable token.
+permissions:
+  contents: read
+
+# A superseded PR push does not need its stale run to finish first.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    if: github.event_name != 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        node-version: ['22']
+        include:
+          # The literal engines floor, pinned: a floating '22' resolves to
+          # the newest 22.x and would hide floor-only breakage (for example
+          # require(esm), which landed mid-22.x).
+          - os: ubuntu-latest
+            node-version: '22.0'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - run: npm run check
+
+  macos:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - run: npm run check

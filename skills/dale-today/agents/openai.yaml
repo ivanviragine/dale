@@ -1,0 +1,5 @@
+interface:
+  display_name: "DALE Today"
+  short_description: "What you are working on right now"
+policy:
+  allow_implicit_invocation: false

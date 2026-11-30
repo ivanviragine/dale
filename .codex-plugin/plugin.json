@@ -1,0 +1,36 @@
+{
+  "name": "dale",
+  "version": "0.10.1",
+  "description": "Development Activity Linkage Engine for approval-gated task and coding-work alignment.",
+  "author": {
+    "name": "Ivan Viragine",
+    "email": "ivanviragine@users.noreply.github.com",
+    "url": "https://github.com/ivanviragine"
+  },
+  "homepage": "https://github.com/ivanviragine/dale",
+  "repository": "https://github.com/ivanviragine/dale",
+  "keywords": [
+    "clickup",
+    "github-issues",
+    "todo-md",
+    "task-management",
+    "engineering-workflow",
+    "hooks"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "DALE",
+    "shortDescription": "Link development activity to task intent.",
+    "longDescription": "DALE links coding activity to ClickUp, GitHub Issues, or TODO.md, detects drift, and guides approval-gated updates.",
+    "developerName": "Ivan Viragine",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/ivanviragine/dale",
+    "defaultPrompt": [
+      "Use $dale to reconcile my current coding work with this repository's configured task provider."
+    ]
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${PLUGIN_ROOT}\" ] || exit 0; node \"${PLUGIN_ROOT}/hooks/deny-destructive.js\" \"--host=codex\"",
+            "timeout": 5,
+            "statusMessage": "Checking for destructive task commands..."
+          }
+        ]
+      },
+      {
+        "matcher": "^(apply_patch|Edit|Write|MultiEdit)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${PLUGIN_ROOT}\" ] || exit 0; node \"${PLUGIN_ROOT}/hooks/guard-primary-writes.js\" \"--host=codex\"",
+            "timeout": 5,
+            "statusMessage": "Checking primary-checkout write policy..."
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(apply_patch|Edit|Write|MultiEdit)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${PLUGIN_ROOT}\" ] || exit 0; node \"${PLUGIN_ROOT}/hooks/track-edit.js\" \"--tool=codex\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash|mcp__.+__(create_pull_request|update_pull_request|merge_pull_request))$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${PLUGIN_ROOT}\" ] || exit 0; node \"${PLUGIN_ROOT}/hooks/track-lifecycle.js\" \"--host=codex\" \"--tool=codex\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${PLUGIN_ROOT}\" ] || exit 0; node \"${PLUGIN_ROOT}/hooks/check-progress.js\" \"--host=codex\" \"--tool=codex\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${PLUGIN_ROOT}\" ] || exit 0; node \"${PLUGIN_ROOT}/hooks/detect-pause-command.js\" \"--host=codex\" \"--tool=codex\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

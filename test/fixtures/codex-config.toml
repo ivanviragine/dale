@@ -1,0 +1,31 @@
+# Codex configuration — hand written, comments matter.
+model = "gpt-5.1-codex"
+model_reasoning_effort   =    "high"   # spacing is deliberate
+
+[projects."/Users/x/y with spaces"]
+trust_level = "trusted"
+
+[features]
+web_search_request = true
+
+[notice.model_migrations]
+"gpt-5-to-gpt-5.1" = true
+
+[mcp_servers.example]
+command = "npx"
+args = [
+  "-y",
+  "@example/server]",   # a bracket inside a string, and a real comment
+]
+
+[mcp_servers.example.env]
+API_KEY = "pk_secret_do_not_leak_11111"
+
+[profile.readonly]
+instructions = """
+[sandbox_workspace_write]
+network_access = true
+"""
+decoy = '''
+[not_a_real_table]
+'''

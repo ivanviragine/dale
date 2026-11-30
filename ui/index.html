@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>DALE · Global work (Beta)</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="#main" aria-label="DALE global work home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>DALE</span>
+      <span class="brand-scope">Global work</span>
+    </a>
+    <nav class="view-switch" aria-label="Cockpit view">
+      <button id="view-work" class="view-button" type="button" aria-current="page" data-testid="view-work">Work</button>
+      <button id="view-calendar" class="view-button" type="button" data-testid="view-calendar">Calendar</button>
+    </nav>
+    <div class="header-actions">
+      <button id="settings-button" class="toggle-button" type="button" data-testid="settings-button">Settings</button>
+      <span id="refresh-age" class="refresh-age">Loading known work…</span>
+      <button id="completeness-button" class="status-button status-loading" type="button" aria-label="Open source completeness" data-testid="completeness-button" disabled>
+        <span class="status-dot" aria-hidden="true"></span><span id="completeness-label">Loading</span>
+      </button>
+      <button id="refresh-button" class="icon-button" type="button" aria-label="Refresh global work" data-testid="refresh-button">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5M18.5 9A7 7 0 0 0 6.8 6.8L4 11m16 2-2.8 4.2A7 7 0 0 1 5.5 15"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" class="page-shell">
+    <section class="workspace-intro" aria-labelledby="workspace-title">
+      <div>
+        <p class="eyebrow">Known work across this machine <span class="beta-badge">Beta</span></p>
+        <h1 id="workspace-title" tabindex="-1">Work state and calendar capacity, in one cockpit.</h1>
+        <p id="workspace-summary" class="workspace-summary" aria-live="polite">Joining bounded work and calendar evidence.</p>
+      </div>
+      <button id="prepare-daily" class="primary-button" type="button" data-testid="prepare-daily" disabled>
+        <span>Prepare daily</span><small>From this cockpit snapshot</small>
+      </button>
+    </section>
+
+    <div id="fatal-state" class="fatal-state" hidden role="alert"></div>
+    <div id="collection-status" class="collection-status" hidden role="alert"></div>
+    <div id="collection-progress" class="collection-progress" hidden role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <div id="dashboard" class="cockpit-layout">
+      <div class="work-column">
+        <section id="work-filters" class="filter-bar" aria-label="Filter work" data-testid="work-filters">
+          <div class="filter-row">
+            <label class="filter-search" for="filter-search"><span class="visually-hidden">Search work</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m20 20-4.2-4.2M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z"/></svg>
+              <input id="filter-search" type="search" placeholder="Search title, branch, task, or PR" maxlength="200" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
+            </label>
+            <button id="density-toggle" class="toggle-button" type="button" aria-pressed="false" data-testid="density-toggle">Compact cards</button>
+            <button id="filter-clear" class="text-button" type="button" data-testid="filter-clear" hidden>Clear filters</button>
+          </div>
+          <div id="repo-filters" class="repo-chips" role="group" aria-label="Filter by repository or source" hidden></div>
+          <div class="facet-filters" aria-label="Filter by task, list, repository, or folder">
+            <label for="filter-clickup-tasks">ClickUp task<select id="filter-clickup-tasks"><option value="">All tasks</option></select></label>
+            <label for="filter-clickup-lists">ClickUp list<select id="filter-clickup-lists"><option value="">All lists</option></select></label>
+            <label for="filter-github-repositories">GitHub repository<select id="filter-github-repositories"><option value="">All repositories</option></select></label>
+            <label for="filter-local-folders">Local folder<select id="filter-local-folders"><option value="">All folders</option></select></label>
+          </div>
+          <p class="filter-help">View filters apply to loaded work. <button id="configure-exclusions" class="inline-copy" type="button">Configure exclusions across DALE</button></p>
+          <p id="filter-summary" class="filter-summary" aria-live="polite"></p>
+        </section>
+        <section class="work-region due-region" id="due-region" aria-labelledby="due-title" data-testid="work-due">
+          <div class="region-heading"><div><p class="eyebrow coral">Time-sensitive</p><h2 id="due-title">Work due</h2><p>Open work due today or overdue in the reporting timezone.</p></div><div class="region-tools"><span id="due-count" class="region-count">…</span><button id="due-collapse" class="collapse-button" type="button" aria-expanded="true" aria-controls="due-list" aria-label="Collapse Work due"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
+          <div id="due-list" class="card-list" aria-busy="true"><div class="skeleton-card"></div></div>
+        </section>
+
+        <section class="work-region progress-region" id="progress-region" aria-labelledby="progress-title" data-testid="work-in-progress">
+          <div class="region-heading"><div><p class="eyebrow blue">Active evidence</p><h2 id="progress-title">Work in progress</h2><p>Workflow, activity, delivery, review, or parked evidence proves this work is active.</p></div><div class="region-tools"><span id="progress-count" class="region-count">…</span><button id="progress-collapse" class="collapse-button" type="button" aria-expanded="true" aria-controls="progress-list" aria-label="Collapse Work in progress"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
+          <div id="progress-list" class="card-list" aria-busy="true"><div class="skeleton-card"></div></div>
+        </section>
+
+        <section class="work-region next-region" id="next-region" aria-labelledby="next-title" data-testid="work-next">
+          <div class="region-heading"><div><p class="eyebrow green">Available, not planned</p><h2 id="next-title">Work next</h2><p>Remaining open provider work, shown as availability rather than a recommendation.</p></div><div class="region-tools"><span id="next-count" class="region-count">…</span><button id="next-collapse" class="collapse-button" type="button" aria-expanded="true" aria-controls="next-list" aria-label="Collapse Work next"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
+          <div id="next-list" class="card-list" aria-busy="true"><div class="skeleton-card"></div></div>
+        </section>
+
+        <section class="work-region unassigned-region" id="unassigned-region" aria-labelledby="unassigned-title" data-testid="unassigned-work">
+          <div class="region-heading"><div><p class="eyebrow">Local changes</p><h2 id="unassigned-title">Unassigned work</h2><p>Verified dirty checkouts that have no task relationship.</p></div><div class="region-tools"><span id="unassigned-count" class="region-count">…</span><button id="unassigned-collapse" class="collapse-button" type="button" aria-expanded="true" aria-controls="unassigned-list" aria-label="Collapse Unassigned work"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
+          <div id="unassigned-list" class="card-list" aria-busy="true"><div class="skeleton-card"></div></div>
+        </section>
+      </div>
+
+      <aside class="calendar-rail" aria-label="Calendar context">
+        <section class="calendar-region week-region" id="week-region" aria-labelledby="week-title" data-testid="week-calendar">
+          <div class="region-heading"><div><p class="eyebrow blue">Monday–Sunday</p><h2 id="week-title">Week calendar</h2><p>Planning-timezone capacity and event counts.</p></div><div class="region-tools"><span id="week-count" class="region-count">…</span><button id="week-collapse" class="collapse-button" type="button" aria-expanded="true" aria-controls="week-list" aria-label="Collapse Week calendar"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
+          <div id="week-list" class="calendar-list" aria-live="polite" aria-busy="true"><div class="skeleton-card"></div></div>
+        </section>
+
+        <section class="calendar-region today-region" id="today-region" aria-labelledby="today-title" data-testid="today-calendar">
+          <div class="region-heading"><div><p class="eyebrow green">Local agenda</p><h2 id="today-title">Today calendar</h2><p>Agenda details and capacity for today only.</p></div><div class="region-tools"><span id="today-count" class="region-count">…</span><button id="today-collapse" class="collapse-button" type="button" aria-expanded="true" aria-controls="today-list" aria-label="Collapse Today calendar"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
+          <div id="today-list" class="calendar-list" aria-live="polite" aria-busy="true"><div class="skeleton-card"></div></div>
+        </section>
+      </aside>
+    </div>
+    <section id="calendar-view" class="calendar-view" aria-labelledby="calendar-view-title" data-testid="calendar-view" hidden>
+      <div class="region-heading"><div><p class="eyebrow blue">Planning week</p><h2 id="calendar-view-title">Calendar</h2><p>Monday–Sunday meetings, focus blocks, and capacity in the planning timezone.</p><p id="calendar-view-note" class="calendar-status"></p></div></div>
+      <div id="calendar-week-grid" class="week-grid" role="group" aria-label="Choose a day"></div>
+      <div id="calendar-day" class="calendar-day" role="region" aria-labelledby="calendar-day-title" aria-busy="true"><div class="skeleton-card"></div></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="drawer" class="drawer" aria-labelledby="drawer-title" aria-modal="true" role="dialog" hidden>
+    <div class="drawer-header">
+      <div><p id="drawer-eyebrow" class="eyebrow"></p><h2 id="drawer-title">Details</h2></div>
+      <button id="drawer-close" class="icon-button drawer-close" type="button" aria-label="Close details">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div id="drawer-status" class="collection-status" role="alert" hidden></div>
+    <div id="drawer-content" class="drawer-content"></div>
+  </aside>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

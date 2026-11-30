@@ -1,0 +1,63 @@
+{
+  "tracker": {
+    "provider": "clickup",
+    "clickup": {
+      "listId": null,
+      "statusAliases": {
+        "todo": "to do",
+        "inProgress": "in progress",
+        "blocked": "blocked",
+        "review": "in review",
+        "done": "done"
+      }
+    },
+    "github": {
+      "repository": null
+    },
+    "markdown": {
+      "path": "TODO.md",
+      "section": null
+    }
+  },
+  "exclusions": {
+    "clickupTasks": [],
+    "clickupLists": [],
+    "githubRepositories": [],
+    "localFolders": []
+  },
+  "enabled": true,
+  "writePolicy": "recommend-only",
+  "followUpTarget": "same-list-as-parent",
+  "taskIdPatterns": {
+    "extra": []
+  },
+  "nudgeMode": "remind",
+  "nudgeDirtyFileThreshold": null,
+  "nudgeMinutesThreshold": null,
+  "nudgeStartedMinutesThreshold": null,
+  "defaultBranch": null,
+  "defaultBranches": [],
+  "startTaskMode": "branch",
+  "codexWorktreeFlow": "handoff",
+  "standup": {
+    "format": "plain",
+    "timeZone": "America/Sao_Paulo",
+    "template": {
+      "sectionOrder": ["yesterday", "today", "calendar", "blockers", "pullRequests", "limitations"],
+      "headings": {},
+      "optionalSections": {
+        "calendar": true,
+        "blockers": true,
+        "pullRequests": true,
+        "limitations": true
+      }
+    }
+  },
+  "primaryCheckoutGuard": {
+    "block": [],
+    "warnOthers": true,
+    "warnReeditCount": 10,
+    "warnRewarnMinutes": 30,
+    "disabled": false
+  }
+}

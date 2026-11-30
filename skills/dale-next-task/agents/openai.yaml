@@ -1,0 +1,5 @@
+interface:
+  display_name: "DALE Next task"
+  short_description: "What to work on next, with evidence"
+policy:
+  allow_implicit_invocation: false
