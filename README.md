@@ -1,5 +1,9 @@
 # DALE — Development Activity Linkage Engine
 
+<p align="center">
+  <img src="docs/assets/dale-illustration.jpeg" width="440" alt="Retro DALE machine printing a checklist above an orange GO button">
+</p>
+
 **Your coding agent tracks the work as you do it.**
 
 Set up DALE in Codex, Claude Code, or Cursor. Its hooks automatically record supported edits, reconcile session commits, and flag work that needs your attention. DALE connects that evidence to ClickUp tasks, GitHub Issues, or Markdown checkboxes and their matching worktrees and pull requests. [What happens automatically](docs/WORKFLOWS.md#what-happens-automatically)
