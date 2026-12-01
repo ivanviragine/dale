@@ -1,6 +1,6 @@
 {
   "name": "@ivanviragine/dale",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "description": "Automatic work tracking and evidence-based standups for Codex, Claude Code, and Cursor.",
   "license": "MIT",
   "bin": {
