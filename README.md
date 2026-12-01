@@ -53,7 +53,14 @@ node "$DALE_SOURCE/bin/dale.mjs" standup --format markdown --no-calendar
 
 These commands use the repository you run them from. To try with local tasks, put an open checkbox such as `- [ ] Add retry handling` in `TODO.md` and set `{"tracker":{"provider":"markdown"}}` in that repository’s `.dale.json`. Markdown needs no provider CLI. If GitHub or another evidence source is unavailable, reports still show available evidence and list the limitation. [Repository configuration](docs/CONFIGURATION.md#tracker-selection)
 
-The terminal entry point runs directly from the checkout. The npm package is prepared for publication as `@ivanviragine/dale`. Agent skills and hooks use the marketplace or durable-checkout setup below. [Terminal commands](docs/WORKFLOWS.md#ways-to-invoke-dale)
+### Install the CLI from npm
+
+```bash
+npm install --global @ivanviragine/dale
+dale --version
+```
+
+The npm package provides the terminal command. Use the marketplace or durable-checkout setup below for agent skills and hooks. [npm package](https://www.npmjs.com/package/@ivanviragine/dale) · [Terminal commands](docs/WORKFLOWS.md#ways-to-invoke-dale)
 
 ### Set up your coding agent
 
