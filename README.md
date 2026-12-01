@@ -33,7 +33,7 @@ Ask “What should I work on next?” when you need to choose among open tasks. 
 
 ## Install
 
-Requires Node.js 22+ and Git.
+Requires Node.js 22 or newer and Git.
 
 ```bash
 npm install --global @ivanviragine/dale
