@@ -89,7 +89,7 @@ const {
 } = require('../scripts/hook-limits.js');
 const {
   createReason, createFinding, formatFinding, recordActiveFindings,
-  suppressedReasonCodes, isFindingIgnored, sessionControls,
+  suppressedReasonCodes, isFindingIgnored, sessionControls, branchSnoozeExpiry,
 } = require('./nudges');
 const {
   normalizeClickupNudgeSuppressStatuses, normalizeNudgeConfig, normalizeWorkflowStatus,
@@ -147,7 +147,8 @@ function visibleFinding({
   // this repository's finding instead of independently reloading it for the
   // snooze and ignore checks.
   const controls = sessionControls(sessionId, now);
-  const suppressed = suppressedReasonCodes(sessionId, repoPath, branch, now, controls);
+  const snoozeExpiry = branchSnoozeExpiry(controls, repoPath, branch);
+  const suppressed = suppressedReasonCodes(controls, repoPath, branch, now, snoozeExpiry);
   const visibleReasons = reasons.filter((reason) => reason && !suppressed.has(reason.code));
   const finding = createFinding({
     repoPath,
@@ -164,6 +165,7 @@ function visibleFinding({
   const ignored = finding ? isFindingIgnored(sessionId, finding.id, now, controls) : false;
   return {
     finding: ignored ? null : finding,
+    snoozeExpiry,
     // Departed-branch cleanup must not erase evidence hidden only by a
     // temporary control. Keeping the branch-tagged dirty rows lets the work
     // become a new occurrence when the user returns after snooze expiry.
@@ -457,7 +459,7 @@ function checkDepartedBranch(repoPath, branch, state, config, now, thresholds, i
   });
   if (visibility.finding) {
     const pending = sessionPendingNudge(state, sessionId);
-    if (pending) {
+    if (pending && pending.since >= visibility.snoozeExpiry) {
       const sameOccurrence = !pending.id || pending.id === visibility.finding.id;
       if (sameOccurrence && now - pending.since < COOLDOWN_MS) {
         return { finding: null, preserveEvidence: false };
@@ -665,7 +667,7 @@ function checkRepoDrift(repoPath, now, isCwdRepo, sessionId, { config: resolvedC
 
   if (reasons.length === 0) return null;
 
-  const { finding } = visibleFinding({
+  const { finding, snoozeExpiry } = visibleFinding({
     repoPath,
     branch,
     taskRef,
@@ -680,7 +682,7 @@ function checkRepoDrift(repoPath, now, isCwdRepo, sessionId, { config: resolvedC
   if (!finding) return null;
 
   const pending = sessionPendingNudge(state, sessionId);
-  if (pending) {
+  if (pending && pending.since >= snoozeExpiry) {
     const sameOccurrence = !pending.id || pending.id === finding.id;
     if (sameOccurrence && now - pending.since < COOLDOWN_MS) return null;
   }
@@ -721,9 +723,8 @@ function checkPendingTransitions(repoPath, config, now, isCwdRepo, sessionId, { 
     // it is still an OUTSTANDING finding: the Stop's ledger write replaces
     // this repository's active findings, so leaving it out would silently
     // drop the finding the user was just shown (and its advertised ID).
-    const deliver = !surfacedRecently(transition, sessionId, now);
     const reason = transitionReason(transition, link, repoPath, config);
-    const { finding } = visibleFinding({
+    const { finding, snoozeExpiry } = visibleFinding({
       repoPath,
       branch: transition.branch,
       taskRef: link.taskRef,
@@ -735,7 +736,10 @@ function checkPendingTransitions(repoPath, config, now, isCwdRepo, sessionId, { 
       nudgeMode: config.nudgeMode === 'auto' ? 'auto' : 'remind',
       config,
     });
-    if (finding) results.push({ finding, guidance: transitionGuidance(transition, link, repoPath), id: transition.id, deliver });
+    if (finding) {
+      const deliver = !surfacedRecently(transition, sessionId, now, snoozeExpiry);
+      results.push({ finding, guidance: transitionGuidance(transition, link, repoPath), id: transition.id, deliver });
+    }
   }
   const delivered = results.filter((result) => result.deliver).map((result) => result.id);
   if (delivered.length > 0) {

@@ -17,9 +17,9 @@
 // detected").
 
 const {
-  isSessionPaused, resolveCwd, resolveSessionId, resolveToolArg, setSessionPaused,
+  currentBranch, isSessionPaused, resolveCwd, resolveSessionId, resolveToolArg, setSessionPaused,
 } = require('./state');
-const { isDaleDisabled } = require('../scripts/project-config.js');
+const { isDaleDisabled, repoRoot } = require('../scripts/project-config.js');
 const path = require('node:path');
 const { ensureSessionCommitBaseline, reconcileSessionCommits } = require('./reconcile-commits');
 const {
@@ -27,7 +27,7 @@ const {
 } = require('../scripts/hook-limits.js');
 const { promptContext } = require('./host-output');
 const {
-  activeFindings, formatFinding, snoozeActiveFindings, ignoreActiveFindings,
+  activeFindings, formatFinding, snoozeActiveFindings, snoozeBranch, ignoreActiveFindings,
   parseSnoozeDuration, formatDuration,
 } = require('./nudges');
 
@@ -42,7 +42,7 @@ const COMMAND_SUFFIX = String.raw`(?:\s+(?:for\s+now|for\s+this\s+session|in\s+t
 const PAUSE_RE = new RegExp(String.raw`^${COMMAND_PREFIX}(?:pause|disable|turn\s+off|stop(?:\s+tracking)?)\s+${TARGET}${COMMAND_SUFFIX}$`, 'i');
 const RESUME_RE = new RegExp(String.raw`^${COMMAND_PREFIX}(?:resume|re-?enable|turn\s+on|start(?:\s+tracking)?)\s+${TARGET}${COMMAND_SUFFIX}$`, 'i');
 const EXPLAIN_RE = new RegExp(String.raw`^${COMMAND_PREFIX}(?:explain\s+${TARGET}|why\s+am\s+i\s+being\s+nudged)${COMMAND_SUFFIX}$`, 'i');
-const SNOOZE_RE = new RegExp(String.raw`^${COMMAND_PREFIX}snooze\s+(?:this(?:\s+finding)?|finding\s+(nudge-[a-f0-9]{20}))\s+for\s+(.+?)[.!?]*$`, 'i');
+const SNOOZE_RE = new RegExp(String.raw`^${COMMAND_PREFIX}snooze\s+(?:(this\s+branch)|this(?:\s+finding)?|finding\s+(nudge-[a-f0-9]{20}))\s+for\s+(.+?)[.!?]*$`, 'i');
 const IGNORE_RE = new RegExp(String.raw`^${COMMAND_PREFIX}ignore\s+(?:this(?:\s+finding)?|finding\s+(nudge-[a-f0-9]{20}))(?:\s+once)?[.!?]*$`, 'i');
 const DISABLE_REPO_NUDGES_RE = new RegExp(String.raw`^${COMMAND_PREFIX}(?:disable|turn\s+off)\s+(?:dale\s+)?nudges\s+for\s+(?:(?:this\s+(?:repository|repo))|(?:(?:the\s+)?(?:repository|repo)\s+(?:in|for)\s+finding\s+(nudge-[a-f0-9]{20})))[.!?]*$`, 'i');
 const WAIT_ARRAY = new Int32Array(new SharedArrayBuffer(4));
@@ -73,11 +73,12 @@ process.stdin.on('end', () => {
     if (!prompt) return;
 
     const sessionId = resolveSessionId(data);
-    if (!sessionId) return; // can't scope a pause without knowing the session
-    if (isDaleDisabled(resolveCwd(data))) return; // repository opted out of every DALE hook
+    const snoozeMatch = prompt.match(SNOOZE_RE);
+    if (!sessionId && !snoozeMatch?.[1]) return;
+    const cwd = resolveCwd(data);
+    if (isDaleDisabled(cwd)) return; // repository opted out of every DALE hook
 
     let message = null;
-    const snoozeMatch = prompt.match(SNOOZE_RE);
     const ignoreMatch = prompt.match(IGNORE_RE);
     const disableMatch = prompt.match(DISABLE_REPO_NUDGES_RE);
     if (EXPLAIN_RE.test(prompt)) {
@@ -89,10 +90,21 @@ process.stdin.on('end', () => {
         }).join('\n')}`
         : 'DALE: there is no current explainable finding for this session. It may have expired, been reconciled, or come from malformed/stale state that was ignored safely.';
     } else if (snoozeMatch) {
-      const findingId = snoozeMatch[1] || null;
-      const durationMs = parseSnoozeDuration(snoozeMatch[2]);
+      const [, branchWide, findingId = null, duration] = snoozeMatch;
+      const durationMs = parseSnoozeDuration(duration);
       if (!durationMs) {
         message = 'DALE: snooze duration must be between 1 minute and 7 days, for example "30 minutes", "2 hours", or "1 day". No nudge state changed.';
+      } else if (branchWide) {
+        const repository = repoRoot(cwd);
+        const branch = repository ? currentBranch(repository) : null;
+        if (!branch) {
+          message = 'DALE: check out a named Git branch to snooze its nudges.';
+        } else {
+          const result = snoozeBranch(repository, branch, durationMs);
+          message = result
+            ? `DALE: snoozed all nudges on branch ${JSON.stringify(branch)} across sessions for ${formatDuration(durationMs)}. The snooze expires at ${new Date(result.expiresAt).toISOString()}.`
+            : 'DALE: could not save the branch snooze.';
+        }
       } else {
         const result = snoozeActiveFindings(sessionId, durationMs, Date.now(), findingId);
         if (result.ambiguous) {
