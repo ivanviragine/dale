@@ -33,34 +33,42 @@ Ask “What should I work on next?” when you need to choose among open tasks. 
 
 ## Install
 
-Requires Node.js 22 or newer and Git. Choose a durable location for the checkout if you plan to install the agent integration.
-
-```bash
-git clone https://github.com/ivanviragine/dale.git
-DALE_SOURCE="$PWD/dale"
-```
-
-For a pinned checkout, choose a release tag and pass it to `git clone --branch`. [GitHub Releases](https://github.com/ivanviragine/dale/releases)
-
-### Try a report from source
-
-Run these commands from the Git repository that holds your tasks.
-
-```bash
-node "$DALE_SOURCE/bin/dale.mjs" today --no-calendar
-node "$DALE_SOURCE/bin/dale.mjs" standup --format markdown --no-calendar
-```
-
-These commands use the repository you run them from. To try with local tasks, put an open checkbox such as `- [ ] Add retry handling` in `TODO.md` and set `{"tracker":{"provider":"markdown"}}` in that repository’s `.dale.json`. Markdown needs no provider CLI. If GitHub or another evidence source is unavailable, reports still show available evidence and list the limitation. [Repository configuration](docs/CONFIGURATION.md#tracker-selection)
-
-### Install the CLI from npm
+Requires Node.js 22+ and Git.
 
 ```bash
 npm install --global @ivanviragine/dale
 dale --version
 ```
 
-The npm package provides the terminal command. Use the marketplace or durable-checkout setup below for agent skills and hooks. [npm package](https://www.npmjs.com/package/@ivanviragine/dale) · [Terminal commands](docs/WORKFLOWS.md#ways-to-invoke-dale)
+The npm package supplies the terminal command. Install the agent skills and
+hooks separately with the setup flow below. [npm package](https://www.npmjs.com/package/@ivanviragine/dale)
+
+### Try a report
+
+From a Git repository, put an open checkbox such as `- [ ] Add retry handling`
+in `TODO.md` and set `{"tracker":{"provider":"markdown"}}` in that repository’s
+`.dale.json`. Then run:
+
+```bash
+dale today --no-calendar
+dale standup --format markdown --no-calendar --no-reviews
+```
+
+Markdown tasks require Git and local files. If a configured or optional
+evidence source fails, DALE can print a partial report and exit 1. An
+available `gh` with an unsigned-in account can trigger this on reports that
+collect GitHub evidence. Check the reported limitation when consuming the
+result in scripts. [Repository configuration](docs/CONFIGURATION.md#tracker-selection)
+
+### Get a durable checkout
+
+```bash
+git clone https://github.com/ivanviragine/dale.git
+DALE_SOURCE="$PWD/dale"
+```
+
+Choose a [release tag](https://github.com/ivanviragine/dale/releases) and pass
+`--branch TAG` when you need a pinned checkout for agent setup.
 
 ### Set up your coding agent
 
@@ -100,13 +108,25 @@ Open the local URL printed in the terminal. You can launch the cockpit from any 
 
 ## Migration from former names
 
-For a pre-release `task-work-helper` or `clickup-work-helper` installation, use the original pre-release checkout tagged `legacy-installer-final` to uninstall it before installing DALE. Contact the maintainer for migration help if you no longer have that checkout. Review old configuration before migrating values into `.dale.json`. Existing stable Markdown task markers remain readable.
+For a pre-release `task-work-helper` or `clickup-work-helper` installation, use the original pre-release checkout’s `legacy-installer-final` tag to uninstall it before installing DALE. Contact the maintainer for migration help if you no longer have that checkout. Review old configuration before migrating values into `.dale.json`. Existing stable Markdown task markers remain readable.
+
+## Uninstall and local data
+
+Remove the terminal command with `npm uninstall --global @ivanviragine/dale`.
+For a marketplace install, remove DALE in that host. For a native integration
+installed from a checkout, run `bash "$DALE_SOURCE/install.sh" --mode uninstall`
+before moving or deleting the checkout.
+
+Activity, handoffs, and configuration stay in `~/.dale/` and project config
+stays in `.dale.json`. Activity is retained until you remove it. Review or
+back up those files before deleting them. Revoke optional Calendar access in
+your Google account when you no longer use it. DALE leaves your tracker and
+GitHub CLI credentials with those tools.
 
 ## Development
 
-```bash
-npm run check
-```
+See [Contributing](CONTRIBUTING.md) for validation and [Releases](docs/RELEASING.md)
+for packaging and recovery.
 
 ## License
 

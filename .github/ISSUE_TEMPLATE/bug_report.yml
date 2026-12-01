@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a reproducible problem with DALE
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Installed version
+      description: Use `dale --version` for a tool install.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the operating system. Node version, host, task provider, and install method.
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps and result
+      description: Include the command or prompt, expected result, and actual result. Use a small example with synthetic data.
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: Report security issues privately through [Security Advisories](https://github.com/ivanviragine/dale/security/advisories/new).
