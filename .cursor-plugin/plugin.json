@@ -1,7 +1,7 @@
 {
   "name": "dale",
   "displayName": "DALE",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "description": "Development Activity Linkage Engine for approval-gated task and coding-work alignment.",
   "author": {
     "name": "Ivan Viragine",

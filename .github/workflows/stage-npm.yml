@@ -1,0 +1,110 @@
+name: Stage npm release
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: stage-npm-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.repository == 'ivanviragine/dale' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Verify the release tag and manifests
+        shell: bash
+        run: |
+          test "$GITHUB_REF" = "refs/tags/$GITHUB_REF_NAME"
+          git merge-base --is-ancestor HEAD refs/remotes/origin/master
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const tag = process.env.GITHUB_REF_NAME;
+          if (!/^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(tag)) {
+            throw new Error('Dispatch this workflow on a vMAJOR.MINOR.PATCH tag.');
+          }
+          const expected = tag.slice(1);
+          for (const file of ['package.json', '.claude-plugin/plugin.json',
+            '.codex-plugin/plugin.json', '.cursor-plugin/plugin.json']) {
+            const { version } = JSON.parse(readFileSync(file, 'utf8'));
+            if (version !== expected) throw new Error(`${file} has version ${version}; expected ${expected}.`);
+          }
+          JS
+
+      - name: Verify the tag passed Linux and macOS CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
+            --event push --branch "$GITHUB_REF_NAME" --commit "$(git rev-parse HEAD)" \
+            --limit 1 --json databaseId,status,conclusion \
+            --jq '.[] | select(.status == "completed" and .conclusion == "success") | .databaseId')
+          if [[ -z "$run_id" ]]; then
+            echo "::error::Wait for successful tag-push CI on this tag before staging the release."
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=all&per_page=100" \
+            --jq '.jobs | group_by(.name) | map(max_by(.run_attempt)) | map(select(.conclusion == "success").name)' \
+            | jq -e 'index("check (ubuntu-latest, 22)") != null
+              and index("check (ubuntu-latest, 22.0)") != null and index("macos") != null' >/dev/null
+          echo "Verified $GITHUB_REF_NAME in CI run $run_id." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Pack and smoke-test the exact tarball
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p "$RUNNER_TEMP/dale-package"
+          npm pack --pack-destination "$RUNNER_TEMP/dale-package"
+          tarball="$RUNNER_TEMP/dale-package/ivanviragine-dale-$version.tgz"
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/dale-smoke" "$tarball"
+          test "$("$RUNNER_TEMP/dale-smoke/node_modules/.bin/dale" --version)" = "$version"
+          "$RUNNER_TEMP/dale-smoke/node_modules/.bin/dale" --help >/dev/null
+          sha512sum "$tarball"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dale-npm-${{ github.ref_name }}
+          path: ${{ runner.temp }}/dale-package/*.tgz
+          if-no-files-found: error
+
+  stage:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Install the npm CLI with staged publishing support
+        run: npm install --global --ignore-scripts --no-audit npm@11.21.3
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: dale-npm-${{ github.ref_name }}
+          path: package
+      - name: Stage the tested tarball using Trusted Publishing
+        shell: bash
+        run: |
+          tarball="./package/ivanviragine-dale-${GITHUB_REF_NAME#v}.tgz"
+          npm stage publish "$tarball" --access public
+          echo "Review and approve $GITHUB_REF_NAME in the npm Staged Packages tab." >> "$GITHUB_STEP_SUMMARY"
