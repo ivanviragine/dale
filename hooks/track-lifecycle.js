@@ -146,7 +146,7 @@ function recordInCheckout(directory, observations, { sessionId, tool, now, willS
   // it once the snooze expires, exactly as it would any other finding.
   const controls = willSurface ? sessionControls(sessionId, now) : null;
   const snoozed = (branch) => !!controls
-    && suppressedReasonCodes(sessionId, root, branch, now, controls).has(TRANSITION_REASON);
+    && suppressedReasonCodes(controls, root, branch, now).has(TRANSITION_REASON);
 
   const recorded = [];
   // Branches whose previous pending transition this update superseded or

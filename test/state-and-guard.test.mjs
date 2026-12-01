@@ -1833,6 +1833,76 @@ test('snoozes are isolated by session and branch', (t) => {
   assert.match(branchB.reason, /branch "feat\/snooze-branch-b"/);
 });
 
+test('branch-wide snoozes survive restart and cover new reasons only on the selected branch and checkout', (t) => {
+  const scratch = tempDir();
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const repo = initRepo(scratch, 'branch-snooze');
+  const otherRepo = initRepo(scratch, 'other-branch-snooze');
+  const branch = 'feat/snooze-all';
+  for (const cwd of [repo, otherRepo]) {
+    mustRun('git', ['switch', '-qc', branch], { cwd });
+    write(join(cwd, '.dale.json'), JSON.stringify({ nudgeMinutesThreshold: 0 }));
+  }
+  const env = hookEnv(scratch);
+  const initial = { session_id: 'before-restart', cwd: repo };
+  const restarted = { session_id: 'after-restart', cwd: repo };
+  const stop = (identity) => parseJsonOutput(mustRun(process.execPath, [CHECK_PROGRESS], {
+    cwd: identity.cwd, input: JSON.stringify(identity), env,
+  }));
+  const prompt = (message) => parseJsonOutput(mustRun(process.execPath, [DETECT_PAUSE, '--host=codex'], {
+    cwd: repo, input: JSON.stringify({ ...initial, prompt: message }), env,
+  })).hookSpecificOutput.additionalContext;
+  const readLedger = () => JSON.parse(readFileSync(env.DALE_NUDGE_STATE, 'utf8'));
+  const expireSnooze = () => {
+    const ledger = readLedger();
+    assert.equal(ledger.branchSnoozes.length, 1);
+    ledger.branchSnoozes[0].expiresAt = Date.now() - 1;
+    ledger.branchSnoozes[0].createdAt = ledger.branchSnoozes[0].expiresAt - 60_000;
+    write(env.DALE_NUDGE_STATE, JSON.stringify(ledger));
+  };
+
+  stop(initial);
+  assert.match(stop(initial).reason, /\[work\.reconcile-overdue\]/);
+  assert.match(prompt('snooze this branch for 8 days'), /between 1 minute and 7 days/);
+  assert.deepEqual(readLedger().branchSnoozes, []);
+  assert.match(prompt('snooze this branch for 1 minute'), /all nudges on branch "feat\/snooze-all" across sessions for 1 minute.+expires at \d{4}-/);
+  assert.match(prompt('explain dale'), /no current explainable finding/);
+  assert.equal(stop(restarted).continue, true);
+  expireSnooze();
+  assert.match(stop(initial).reason, /\[work\.reconcile-overdue\]/, 'the prior session cooldown ends with the snooze');
+  assert.equal(stop(initial).continue, true, 'a nudge shown after expiry starts a fresh cooldown');
+  assert.match(prompt('snooze this branch for 1 minute'), /snoozed all nudges/);
+
+  write(join(repo, 'landed.txt'), 'new committed evidence\n');
+  mustRun('git', ['add', 'landed.txt'], { cwd: repo });
+  mustRun('git', ['commit', '-qm', 'add evidence during the snooze'], { cwd: repo });
+  assert.equal(stop(restarted).continue, true);
+  assert.equal(stop({ cwd: repo }).continue, true, 'a Stop without a session ID also honors the snooze');
+  const guard = parseJsonOutput(mustRun(process.execPath, [DENY_DESTRUCTIVE, '--host=codex'], {
+    cwd: repo,
+    input: JSON.stringify({ ...restarted, tool_input: { command: 'cup archive abc1234 --confirm' } }),
+    env,
+  }));
+  assert.equal(guard.hookSpecificOutput.permissionDecision, 'deny');
+
+  const other = { ...restarted, cwd: otherRepo };
+  stop(other);
+  assert.match(stop(other).reason, /branch "feat\/snooze-all"/);
+  mustRun('git', ['switch', '-qc', 'feat/another-branch'], { cwd: repo });
+  assert.equal(stop(restarted).continue, true, 'snoozed departed evidence stays quiet');
+  assert.match(stop(restarted).reason, /branch "feat\/another-branch"/);
+  mustRun('git', ['switch', '--detach'], { cwd: repo });
+  assert.match(prompt('snooze this branch for 1 minute'), /named Git branch/);
+  mustRun('git', ['switch', branch], { cwd: repo });
+  stop(restarted);
+  assert.equal(stop(restarted).continue, true);
+
+  expireSnooze();
+  const expired = stop(restarted);
+  assert.match(expired.reason, /\[work\.reconcile-overdue\]/);
+  assert.match(expired.reason, /\[work\.commit-landed\]/);
+});
+
 test('generic finding controls require an unambiguous active finding', (t) => {
   const scratch = tempDir();
   t.after(() => rmSync(scratch, { recursive: true, force: true }));
