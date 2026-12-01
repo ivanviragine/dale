@@ -1853,6 +1853,13 @@ test('branch-wide snoozes survive restart and cover new reasons only on the sele
     cwd: repo, input: JSON.stringify({ ...initial, prompt: message }), env,
   })).hookSpecificOutput.additionalContext;
   const readLedger = () => JSON.parse(readFileSync(env.DALE_NUDGE_STATE, 'utf8'));
+  const expireSnooze = () => {
+    const ledger = readLedger();
+    assert.equal(ledger.branchSnoozes.length, 1);
+    ledger.branchSnoozes[0].expiresAt = Date.now() - 1;
+    ledger.branchSnoozes[0].createdAt = ledger.branchSnoozes[0].expiresAt - 60_000;
+    write(env.DALE_NUDGE_STATE, JSON.stringify(ledger));
+  };
 
   stop(initial);
   assert.match(stop(initial).reason, /\[work\.reconcile-overdue\]/);
@@ -1861,6 +1868,10 @@ test('branch-wide snoozes survive restart and cover new reasons only on the sele
   assert.match(prompt('snooze this branch for 1 minute'), /all nudges on branch "feat\/snooze-all" across sessions for 1 minute.+expires at \d{4}-/);
   assert.match(prompt('explain dale'), /no current explainable finding/);
   assert.equal(stop(restarted).continue, true);
+  expireSnooze();
+  assert.match(stop(initial).reason, /\[work\.reconcile-overdue\]/, 'the prior session cooldown ends with the snooze');
+  assert.equal(stop(initial).continue, true, 'a nudge shown after expiry starts a fresh cooldown');
+  assert.match(prompt('snooze this branch for 1 minute'), /snoozed all nudges/);
 
   write(join(repo, 'landed.txt'), 'new committed evidence\n');
   mustRun('git', ['add', 'landed.txt'], { cwd: repo });
@@ -1886,15 +1897,10 @@ test('branch-wide snoozes survive restart and cover new reasons only on the sele
   stop(restarted);
   assert.equal(stop(restarted).continue, true);
 
-  const ledger = readLedger();
-  assert.equal(ledger.branchSnoozes.length, 1);
-  ledger.branchSnoozes[0].expiresAt = Date.now() - 1;
-  ledger.branchSnoozes[0].createdAt = ledger.branchSnoozes[0].expiresAt - 60_000;
-  write(env.DALE_NUDGE_STATE, JSON.stringify(ledger));
+  expireSnooze();
   const expired = stop(restarted);
   assert.match(expired.reason, /\[work\.reconcile-overdue\]/);
   assert.match(expired.reason, /\[work\.commit-landed\]/);
-  assert.deepEqual(readLedger().branchSnoozes, []);
 });
 
 test('generic finding controls require an unambiguous active finding', (t) => {

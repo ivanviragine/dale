@@ -589,10 +589,19 @@ test('a snoozed transition is recorded silently instead of re-announced mid-turn
 
 test('a branch snooze silences a new lifecycle reason across sessions and preserves it for expiry', (t) => {
   const { repo, env } = fixture(t);
-  const snoozed = parseJsonOutput(mustRun(process.execPath, [DETECT_PAUSE, '--host=claude'], {
-    cwd: repo, env, input: JSON.stringify({ session_id: 'snoozer', cwd: repo, prompt: 'snooze this branch for 1 minute' }),
-  }));
-  assert.match(snoozed.hookSpecificOutput.additionalContext, /snoozed all nudges/);
+  const snooze = (session_id) => {
+    const output = parseJsonOutput(mustRun(process.execPath, [DETECT_PAUSE, '--host=claude'], {
+      cwd: repo, env, input: JSON.stringify({ session_id, cwd: repo, prompt: 'snooze this branch for 1 minute' }),
+    }));
+    assert.match(output.hookSpecificOutput.additionalContext, /snoozed all nudges/);
+  };
+  const expireSnooze = () => {
+    const ledger = JSON.parse(readFileSync(env.DALE_NUDGE_STATE, 'utf8'));
+    ledger.branchSnoozes[0].expiresAt = Date.now() - 1;
+    ledger.branchSnoozes[0].createdAt = ledger.branchSnoozes[0].expiresAt - 60_000;
+    write(env.DALE_NUDGE_STATE, JSON.stringify(ledger));
+  };
+  snooze('snoozer');
 
   const session = 'restarted';
   const quiet = lifecycle(repo, env, bash('gh pr ready'), { session });
@@ -602,11 +611,13 @@ test('a branch snooze silences a new lifecycle reason across sessions and preser
   assert.equal(transition.event, 'pr-ready');
   assert.deepEqual(transition.surfacedAt, {});
 
-  const ledger = JSON.parse(readFileSync(env.DALE_NUDGE_STATE, 'utf8'));
-  ledger.branchSnoozes[0].expiresAt = Date.now() - 1;
-  ledger.branchSnoozes[0].createdAt = ledger.branchSnoozes[0].expiresAt - 60_000;
-  write(env.DALE_NUDGE_STATE, JSON.stringify(ledger));
+  expireSnooze();
   assert.match(stop(repo, env, { session }).reason, /was marked ready for review/);
+  snooze(session);
+  assert.equal(stop(repo, env, { session }).continue, true);
+  expireSnooze();
+  assert.match(stop(repo, env, { session }).reason, /was marked ready for review/);
+  assert.equal(stop(repo, env, { session }).continue, true);
 });
 
 test('resolving a transition alone leaves the current branch\'s progress evidence untouched', (t) => {

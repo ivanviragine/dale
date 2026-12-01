@@ -231,9 +231,9 @@ function markSurfaced(state, ids, sessionId, now) {
   )));
 }
 
-function surfacedRecently(transition, sessionId, now) {
+function surfacedRecently(transition, sessionId, now, since = 0) {
   const at = transition.surfacedAt[surfaceKey(sessionId)];
-  return finiteTimestamp(at) && now - at < TRANSITION_RESURFACE_MS;
+  return finiteTimestamp(at) && at >= since && now - at < TRANSITION_RESURFACE_MS;
 }
 
 function workflowStatuses(config) {

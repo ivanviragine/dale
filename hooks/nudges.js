@@ -16,6 +16,7 @@ const { withDirectoryLock } = require('../scripts/directory-lock.js');
 const { atomicWriteJson } = require('../scripts/atomic-write.js');
 const { isRecord } = require('../scripts/records.js');
 const { PROVIDERS } = require('../scripts/task-refs.js');
+const { PENDING_NUDGE_COOLDOWN_MS } = require('./state');
 
 const NUDGE_STATE_PATH = process.env.DALE_NUDGE_STATE
   || path.join(os.homedir(), '.dale', 'nudge-state.json');
@@ -231,11 +232,11 @@ function normalizeReasonCodes(value) {
   return [...new Set(value.filter((code) => typeof code === 'string' && Object.hasOwn(REASON_DETAILS, code)))].sort();
 }
 
-function normalizeSnoozeWindow(entry, now) {
+function normalizeSnoozeWindow(entry, now, retentionMs = 0) {
   if (!isRecord(entry)) return null;
   if (!finiteTimestamp(entry.createdAt) || !finiteTimestamp(entry.expiresAt)) return null;
   const duration = entry.expiresAt - entry.createdAt;
-  if (entry.createdAt > now + 60_000 || entry.expiresAt <= now
+  if (entry.createdAt > now + 60_000 || entry.expiresAt + retentionMs <= now
     || duration < SNOOZE_MIN_MS || duration > SNOOZE_MAX_MS
     || now - entry.createdAt > CONTROL_MAX_AGE_MS) return null;
   const repository = boundedString(entry.repository);
@@ -253,11 +254,22 @@ function normalizeSnooze(entry, now) {
 
 function normalizeBranchSnoozes(entries, now) {
   if (!Array.isArray(entries)) return [];
-  return entries.map((entry) => normalizeSnoozeWindow(entry, now)).filter((entry) => entry?.branch);
+  // The expiry also ends any preceding nudge cooldown for this branch.
+  // Keep it long enough that those cooldowns cannot become active again.
+  return entries.map((entry) => normalizeSnoozeWindow(entry, now, PENDING_NUDGE_COOLDOWN_MS))
+    .filter((entry) => entry?.branch);
 }
 
 function matchesBranch(snooze, repository, branch) {
   return snooze.repository === repository && snooze.branch === branch;
+}
+
+function branchSnoozeExpiry(controls, repository, branch) {
+  let expiresAt = 0;
+  for (const entry of controls.branchSnoozes) {
+    if (matchesBranch(entry, repository, branch)) expiresAt = Math.max(expiresAt, entry.expiresAt);
+  }
+  return expiresAt;
 }
 
 function normalizeIgnore(entry, now) {
@@ -292,7 +304,7 @@ function compactState(state, now) {
     if (!validSessionId(sessionId)) continue;
     const session = normalizeSession(value, sessionId, now);
     session.active = session.active.filter(({ scope }) => !branchSnoozes.some(
-      (entry) => matchesBranch(entry, scope.repository, scope.branch),
+      (entry) => entry.expiresAt > now && matchesBranch(entry, scope.repository, scope.branch),
     ));
     if (session.active.length || session.snoozes.length || session.ignores.length) sessions[sessionId] = session;
   }
@@ -445,13 +457,12 @@ function ignoreActiveFindings(sessionId, now = Date.now(), findingId = null) {
   return { ok: !!result && applied.length > 0, ambiguous: !!result && ambiguous, findings: applied };
 }
 
-function suppressedReasonCodes(sessionId, repository, branch, now = Date.now(), controls = null) {
-  const session = controls || sessionControls(sessionId, now);
-  if (session.branchSnoozes.some((entry) => matchesBranch(entry, repository, branch))) {
+function suppressedReasonCodes(controls, repository, branch, now, expiresAt = branchSnoozeExpiry(controls, repository, branch)) {
+  if (expiresAt > now) {
     return new Set(Object.keys(REASON_DETAILS));
   }
   const codes = new Set();
-  for (const snooze of session.snoozes) {
+  for (const snooze of controls.snoozes) {
     if (snooze.repository !== repository || snooze.branch !== (branch || null)) continue;
     for (const code of snooze.reasonCodes) codes.add(code);
   }
@@ -526,6 +537,7 @@ module.exports = {
   recordActiveFindings,
   activeFindings,
   sessionControls,
+  branchSnoozeExpiry,
   snoozeBranch,
   snoozeActiveFindings,
   ignoreActiveFindings,
