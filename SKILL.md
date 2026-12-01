@@ -107,6 +107,7 @@ Every hook nudge contains a stable finding ID, stable reason code, observed evid
 
 - `explain dale` / `Why am I being nudged?` reports the latest valid finding and its complete cached evidence.
 - `snooze this for <duration>` or `snooze finding <id> for <duration>` accepts 1 minute through 7 days. It is scoped to the current session, repository, branch, and the selected finding's reason codes; expiry is automatic. The shorter `this` form is accepted only when exactly one active finding makes the target unambiguous.
+- `snooze this branch for <duration>` snoozes all current and future nudge reasons for the branch checked out in the current repository. It works without an active finding and applies across sessions on this machine until expiry. Use a duration from 1 minute through 7 days, such as `snooze this branch for 2 hours`.
 - `ignore this finding once` or `ignore finding <id> once` suppresses only that stable evidence occurrence. A changed baseline or new evidence may produce another finding. The shorter `this` form likewise requires exactly one active finding.
 - `pause dale` and `resume dale` retain their existing session-wide behavior.
 
